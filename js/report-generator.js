@@ -439,6 +439,14 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
       const tagRow = dlroData[1];
       const folder = zipOut.folder("BUSBAR");
 
+      // Helper function to append a suffix only if a valid value exists
+      const formatWithUnit = (val, unit) => {
+        if (!val || val === "-" || String(val).trim() === "") {
+          return "";
+        }
+        return `${String(val).trim()} ${unit}`;
+      };
+
       for (let r = 2; r < dlroData.length; r++) {
         const row = dlroData[r];
         if (!row || row.length === 0) continue;
@@ -456,6 +464,7 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
 
         const ratingVal = tags['r_i'] || '';
         let blankRemaining = false;
+
         for (let j = 1; j <= 11; j++) {
           const jKey = `j${j}`;
           const val = tags[jKey];
@@ -468,7 +477,14 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
             tags[`y${j}`] = "";
             tags[`b${j}`] = "";
           } else {
-            tags[`r_i${j}`] = tags[`r_i${j}`] || ratingVal;
+            // Determine raw value for r_i: use existing tag or fallback to ratingVal
+            const rawRi = (tags[`r_i${j}`] && tags[`r_i${j}`] !== "-") ? tags[`r_i${j}`] : ratingVal;
+            tags[`r_i${j}`] = formatWithUnit(rawRi, 'A');
+
+            // Format r, y, b with µΩ
+            tags[`r${j}`] = formatWithUnit(tags[`r${j}`], 'µΩ');
+            tags[`y${j}`] = formatWithUnit(tags[`y${j}`], 'µΩ');
+            tags[`b${j}`] = formatWithUnit(tags[`b${j}`], 'µΩ');
           }
         }
 
