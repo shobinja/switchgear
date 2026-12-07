@@ -11,32 +11,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const checkboxes = {
     mv: document.getElementById('chkMv'),
+    vcb: document.getElementById('chkVcb'),
     ct: document.getElementById('chkCt'),
     bbDlro: document.getElementById('chkBbDlro'),
     bbIr: document.getElementById('chkBbIr'),
     vt: document.getElementById('chkVt'),
-    relay: document.getElementById('chkRelay')
+    relay: document.getElementById('chkRelay'),
+    vcbTym: document.getElementById('chkVcbTym')
   };
 
   const labels = {
     mv: document.getElementById('lblMv'),
+    vcb: document.getElementById('lblVcb'),
     ct: document.getElementById('lblCt'),
     bbDlro: document.getElementById('lblBbDlro'),
     bbIr: document.getElementById('lblBbIr'),
     vt: document.getElementById('lblVt'),
-    relay: document.getElementById('lblRelay')
+    relay: document.getElementById('lblRelay'),
+    vcbTym: document.getElementById('lblVcbTym')
   };
 
   let selectedFile = null;
   let parsedWorkbook = null;
 
   function updateButtonState() {
-    const hasSelection = Object.values(checkboxes).some(cb => cb.checked && !cb.disabled);
+    const hasSelection = Object.values(checkboxes).some(cb => cb && cb.checked && !cb.disabled);
     processBtn.disabled = !selectedFile || !hasSelection;
   }
 
   Object.values(checkboxes).forEach(cb => {
-    cb.addEventListener('change', updateButtonState);
+    if (cb) cb.addEventListener('change', updateButtonState);
   });
 
   async function handleFile(f) {
@@ -51,19 +55,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const sheetAvailability = {
         mv: !!parsedWorkbook.Sheets['MV_Panel'],
+        vcb: !!parsedWorkbook.Sheets['VCB'],
         ct: !!parsedWorkbook.Sheets['CT'],
         bbDlro: !!parsedWorkbook.Sheets['BB_CR'],
         bbIr: !!parsedWorkbook.Sheets['BB_IR'],
         vt: !!parsedWorkbook.Sheets['VT'],
-        relay: !!parsedWorkbook.Sheets['Relay']
+        relay: !!parsedWorkbook.Sheets['Relay'],
+        vcbTym: !!parsedWorkbook.Sheets['VCB_CloseOpen']
       };
 
       for (const key in checkboxes) {
         const available = sheetAvailability[key];
-        checkboxes[key].checked = false; // Always unchecked by default
-        checkboxes[key].disabled = !available;
-        labels[key].classList.toggle('disabled', !available);
-        labels[key].title = available ? "" : `Required sheet for this report is missing in workbook`;
+        if (checkboxes[key]) {
+          checkboxes[key].checked = false; // Always unchecked by default
+          checkboxes[key].disabled = !available;
+        }
+        if (labels[key]) {
+          labels[key].classList.toggle('disabled', !available);
+          labels[key].title = available ? "" : `Required sheet for this report is missing in workbook`;
+        }
       }
 
       updateButtonState();
@@ -107,11 +117,13 @@ document.addEventListener('DOMContentLoaded', () => {
         parsedWorkbook,
         {
           runMv: checkboxes.mv.checked,
+          runVcb: checkboxes.vcb.checked,
           runCt: checkboxes.ct.checked,
           runBbDlro: checkboxes.bbDlro.checked,
           runBbIr: checkboxes.bbIr.checked,
           runVt: checkboxes.vt.checked,
-          runRelay: checkboxes.relay.checked
+          runRelay: checkboxes.relay.checked,
+          runVcbTym: checkboxes.vcbTym.checked
         },
         log
       );

@@ -36,11 +36,11 @@ function formatVal(v) {
   return s;
 }
 
-// Discard forward slashes, backslashes, and invalid filesystem characters from filenames
+// Discard commas, slashes, and invalid filesystem characters from filenames
 function sanitizeFilename(name) {
   if (!name) return "Report";
   return String(name)
-    .replace(/[\\\/:\*\?"<>\|,]/g, '') // Strips \ / : * ? " < > | and ,
+    .replace(/[\\\/:\*\?"<>\|,]/g, '')
     .trim()
     .replace(/\s+/g, '_');
 }
@@ -147,8 +147,7 @@ function buildSingleCTDoc(folder, templateBytes, generalTags, rowTags, ctPrmTag,
     tags['CTR2'] = '-';
   }
 
-  // Handle cor / cor2 logic:
-  // On pass 2 (iCP === true), assign cor = cor2 if provided; pass 1 keeps original cor
+  // Handle cor / cor2 logic: on pass 2 (iCP = true), use cor2 if available
   if (iCP) {
     if (tags['cor2'] !== undefined && tags['cor2'] !== "") {
       tags['cor'] = tags['cor2'];
@@ -158,7 +157,6 @@ function buildSingleCTDoc(folder, templateBytes, generalTags, rowTags, ctPrmTag,
   let rngVal = parseInt(tags['range'] || '100', 10);
   if (isNaN(rngVal) || rngVal <= 0) rngVal = 100;
 
-  // Determine configuration based on CT_S (5 steps vs 4 steps)
   const isCt5 = ctS === '5';
   const centers = isCt5 
     ? [10000, 20000, 30000, 40000, 50000] 
@@ -188,7 +186,6 @@ function buildSingleCTDoc(folder, templateBytes, generalTags, rowTags, ctPrmTag,
     }
   }
 
-  // Primary CT calculated steps
   const ctPrm = parseInt(tags[ctPrmTag] || '0', 10);
   if (!isNaN(ctPrm) && ctPrm > 0) {
     if (isCt5) {
@@ -266,6 +263,12 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
   if (options.runMv && !parsedWorkbook.Sheets['MV_Panel']) {
     throw new Error("Missing 'MV_Panel' sheet required for MV Panel Report.");
   }
+  if (options.runVcb && !parsedWorkbook.Sheets['VCB']) {
+    throw new Error("Missing 'VCB' sheet required for VCB Report.");
+  }
+  if (options.runVcbTym && !parsedWorkbook.Sheets['VCB_CloseOpen']) {
+    throw new Error("Missing 'VCB_CloseOpen' sheet required for Close Open Timings Report.");
+  }
   if (options.runCt && !parsedWorkbook.Sheets['CT']) {
     throw new Error("Missing 'CT' sheet required for CT Report.");
   }
@@ -282,9 +285,10 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     throw new Error("Missing 'Relay' sheet required for Protection Relay Report.");
   }
 
-  const needsCubLookup = options.runCt || options.runVt || options.runRelay;
+  // Pre-check for sheets needing cub_id lookup from MV_Panel
+  const needsCubLookup = options.runVcb || options.runVcbTym || options.runCt || options.runVt || options.runRelay;
   if (needsCubLookup && !parsedWorkbook.Sheets['MV_Panel']) {
-    throw new Error("Missing 'MV_Panel' sheet. It is required to resolve 'cub_ref' panel descriptions.");
+    throw new Error("Missing 'MV_Panel' sheet. It is required to resolve 'cub_ref' panel references.");
   }
 
   const zipOut = new JSZip();
@@ -301,38 +305,47 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     }
   }
 
-  // 2. Build cub_id -> cub Map from MV_Panel
-  const cubMap = {};
+  // 2. Build complete cub_id -> rowTags Map from MV_Panel
+  // Captures b_sl, cbi, cub, date, and all other panel specifications
+  const cubDetailsMap = {};
   if (parsedWorkbook.Sheets['MV_Panel']) {
     const mvData = XLSX.utils.sheet_to_json(parsedWorkbook.Sheets['MV_Panel'], { header: 1 });
     if (mvData.length >= 3) {
       const tagRow = mvData[1];
       const cubIdCol = tagRow.findIndex(t => String(t || '').trim().toLowerCase() === 'cub_id');
-      const cubCol = tagRow.findIndex(t => String(t || '').trim().toLowerCase() === 'cub');
 
       for (let r = 2; r < mvData.length; r++) {
         const row = mvData[r];
         if (!row || row.length === 0) continue;
         
         const idVal = cubIdCol !== -1 ? String(row[cubIdCol] || '').trim() : '';
-        const cubVal = cubCol !== -1 ? String(row[cubCol] || '').trim() : '';
-
-        if (idVal && cubVal) {
-          cubMap[idVal] = cubVal;
+        if (idVal) {
+          const rowMap = {};
+          for (let c = 0; c < tagRow.length; c++) {
+            const tag = String(tagRow[c] || '').trim();
+            if (tag) rowMap[tag] = formatVal(row[c]);
+          }
+          cubDetailsMap[idVal] = rowMap;
         }
       }
     }
   }
 
-  function resolveCubicle(rowTags) {
+  // Helper to merge MV_Panel row data for the referenced cub_id
+  function getMergedRowTags(rowTags) {
+    let mvParentTags = {};
     if (rowTags['cub_ref'] !== undefined && rowTags['cub_ref'] !== '') {
       const refId = String(rowTags['cub_ref']).trim();
-      if (cubMap[refId]) {
-        return cubMap[refId];
+      if (cubDetailsMap[refId]) {
+        mvParentTags = cubDetailsMap[refId];
       }
     }
-    return rowTags['cub'] || '';
+    // Hierarchy: General Tags -> MV_Panel Parent Tags (b_sl, cbi, cub, date, etc.) -> Current Sheet Row Tags
+    return Object.assign({}, generalTags, mvParentTags, rowTags);
   }
+
+  // Common MV_Panel ZIP folder for MV_Panel, VCB, and Close Open Timings
+  const mvPanelFolder = zipOut.folder("MV_Panel");
 
   // 3. MV_Panel Processing
   if (options.runMv) {
@@ -343,7 +356,6 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     const mvData = XLSX.utils.sheet_to_json(parsedWorkbook.Sheets['MV_Panel'], { header: 1 });
     if (mvData.length >= 3) {
       const tagRow = mvData[1];
-      const folder = zipOut.folder("MV_Panel");
 
       for (let r = 2; r < mvData.length; r++) {
         const row = mvData[r];
@@ -367,23 +379,91 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
 
         const acChk = String(tags['ac_chk'] || '').toLowerCase().trim();
         tags['ac'] = (acChk === 'true' || acChk === 'ok') 
-          ? (generalTags['a_ac'] || tags['a_ac'] || '')  + ' V AC'
+          ? (generalTags['a_ac'] || tags['a_ac'] || '') + ' V AC'
           : 'N/A';
 
         const dcChk = String(tags['dc_chk'] || '').toLowerCase().trim();
         tags['dc'] = (dcChk === 'true' || dcChk === 'ok') 
-          ? (generalTags['a_dc'] || tags['a_dc'] || '')  + ' V DC'
+          ? (generalTags['a_dc'] || tags['a_dc'] || '') + ' V DC'
           : 'N/A';
 
         const outBytes = renderDocx(mvTemplate, tags);
         const fileName = sanitizeFilename(cubName);
-        folder.file(`${fileName}.docx`, outBytes);
-        onLog(`- Created MV_Panel/${fileName}.docx`);
+        mvPanelFolder.file(`${fileName}_MVPanel.docx`, outBytes);
+        onLog(`- Created MV_Panel/${fileName}_MVPanel.docx`);
       }
     }
   }
 
-  // 4. CT Processing
+  // 4. VCB Processing (VCB sheet -> Templates/VCB.docx -> MV_Panel folder)
+  if (options.runVcb) {
+    onLog("Loading VCB.docx template...");
+    const vcbTemplate = await loadTemplate('./Templates/VCB.docx');
+    onLog("Generating VCB reports...");
+
+    const vcbData = XLSX.utils.sheet_to_json(parsedWorkbook.Sheets['VCB'], { header: 1 });
+    if (vcbData.length >= 3) {
+      const tagRow = vcbData[1];
+
+      for (let r = 2; r < vcbData.length; r++) {
+        const row = vcbData[r];
+        if (!row || row.length === 0) continue;
+
+        const rowTags = {};
+        for (let c = 0; c < tagRow.length; c++) {
+          const tag = String(tagRow[c] || '').trim();
+          if (tag) rowTags[tag] = formatVal(row[c]);
+        }
+
+        // Inherit b_sl, cbi, cub, date, etc. from MV_Panel via cub_ref
+        const tags = getMergedRowTags(rowTags);
+
+        const cubName = tags['cub'] || '';
+        if (!cubName || cubName.toLowerCase() === 'cub') continue;
+
+        const outBytes = renderDocx(vcbTemplate, tags);
+        const fileName = sanitizeFilename(cubName);
+        mvPanelFolder.file(`${fileName}_VCB.docx`, outBytes);
+        onLog(`- Created MV_Panel/${fileName}_VCB.docx`);
+      }
+    }
+  }
+
+  // 5. Close Open Timings Processing (VCB_CloseOpen sheet -> Templates/VCB_Tym.docx -> MV_Panel folder)
+  if (options.runVcbTym) {
+    onLog("Loading VCB_Tym.docx template...");
+    const tymTemplate = await loadTemplate('./Templates/VCB_Tym.docx');
+    onLog("Generating Close Open Timings reports...");
+
+    const tymData = XLSX.utils.sheet_to_json(parsedWorkbook.Sheets['VCB_CloseOpen'], { header: 1 });
+    if (tymData.length >= 3) {
+      const tagRow = tymData[1];
+
+      for (let r = 2; r < tymData.length; r++) {
+        const row = tymData[r];
+        if (!row || row.length === 0) continue;
+
+        const rowTags = {};
+        for (let c = 0; c < tagRow.length; c++) {
+          const tag = String(tagRow[c] || '').trim();
+          if (tag) rowTags[tag] = formatVal(row[c]);
+        }
+
+        // Inherit b_sl, cbi, cub, date, etc. from MV_Panel via cub_ref
+        const tags = getMergedRowTags(rowTags);
+
+        const cubName = tags['cub'] || '';
+        if (!cubName || cubName.toLowerCase() === 'cub') continue;
+
+        const outBytes = renderDocx(tymTemplate, tags);
+        const fileName = sanitizeFilename(cubName);
+        mvPanelFolder.file(`${fileName}_CloseOpen.docx`, outBytes);
+        onLog(`- Created MV_Panel/${fileName}_CloseOpen.docx`);
+      }
+    }
+  }
+
+  // 6. CT Processing
   if (options.runCt) {
     onLog("Loading Ct1.docx and Ct5.docx templates...");
     const [ct1Template, ct5Template] = await Promise.all([
@@ -409,26 +489,27 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
 
         if (!baseRowTags['prps']) continue;
 
-        const resolvedCub = resolveCubicle(baseRowTags);
-        baseRowTags['cub'] = resolvedCub;
+        const tags = getMergedRowTags(baseRowTags);
+        const cubName = tags['cub'] || '';
 
-        if (!resolvedCub || resolvedCub.toLowerCase() === 'cub') continue;
+        if (!cubName || cubName.toLowerCase() === 'cub') continue;
 
-        const noc = parseInt(baseRowTags['noc'] || '1', 10);
-        const ctSVal = String(baseRowTags['CT_S'] || '1').trim();
-
-        // Select template buffer based on CT_S
+        const noc = parseInt(tags['noc'] || '1', 10);
+        const ctSVal = String(tags['CT_S'] || '1').trim();
         const selectedCtTemplate = (ctSVal === '5') ? ct5Template : ct1Template;
 
-        buildSingleCTDoc(folder, selectedCtTemplate, generalTags, baseRowTags, "CT_P", false, resolvedCub, onLog);
+        // Pass 1: CT_P (iCP = false, keeps cor)
+        buildSingleCTDoc(folder, selectedCtTemplate, generalTags, tags, "CT_P", false, cubName, onLog);
+
+        // Pass 2: CT_P2 (iCP = true, switches to cor2)
         if (noc === 2) {
-          buildSingleCTDoc(folder, selectedCtTemplate, generalTags, baseRowTags, "CT_P2", true, resolvedCub, onLog);
+          buildSingleCTDoc(folder, selectedCtTemplate, generalTags, tags, "CT_P2", true, cubName, onLog);
         }
       }
     }
   }
 
-  // 5. Busbar DLRO (BB_CR sheet)
+  // 7. Busbar DLRO (BB_CR sheet)
   if (options.runBbDlro) {
     onLog("Loading BbDlro.docx template...");
     const dlroTemplate = await loadTemplate('./Templates/BbDlro.docx');
@@ -438,14 +519,6 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     if (dlroData.length >= 3) {
       const tagRow = dlroData[1];
       const folder = zipOut.folder("BUSBAR");
-
-      // Helper function to append a suffix only if a valid value exists
-      const formatWithUnit = (val, unit) => {
-        if (!val || val === "-" || String(val).trim() === "") {
-          return "";
-        }
-        return `${String(val).trim()} ${unit}`;
-      };
 
       for (let r = 2; r < dlroData.length; r++) {
         const row = dlroData[r];
@@ -464,7 +537,6 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
 
         const ratingVal = tags['r_i'] || '';
         let blankRemaining = false;
-
         for (let j = 1; j <= 11; j++) {
           const jKey = `j${j}`;
           const val = tags[jKey];
@@ -477,14 +549,7 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
             tags[`y${j}`] = "";
             tags[`b${j}`] = "";
           } else {
-            // Determine raw value for r_i: use existing tag or fallback to ratingVal
-            const rawRi = (tags[`r_i${j}`] && tags[`r_i${j}`] !== "-") ? tags[`r_i${j}`] : ratingVal;
-            tags[`r_i${j}`] = formatWithUnit(rawRi, 'A');
-
-            // Format r, y, b with µΩ
-            tags[`r${j}`] = formatWithUnit(tags[`r${j}`], 'µΩ');
-            tags[`y${j}`] = formatWithUnit(tags[`y${j}`], 'µΩ');
-            tags[`b${j}`] = formatWithUnit(tags[`b${j}`], 'µΩ');
+            tags[`r_i${j}`] = tags[`r_i${j}`] || ratingVal;
           }
         }
 
@@ -496,7 +561,7 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     }
   }
 
-  // 6. Busbar IR & HiPot (BB_IR sheet)
+  // 8. Busbar IR & HiPot (BB_IR sheet)
   if (options.runBbIr) {
     onLog("Loading BbIr.docx template...");
     const irTemplate = await loadTemplate('./Templates/BbIr.docx');
@@ -530,7 +595,7 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     }
   }
 
-  // 7. VT Report
+  // 9. VT Report
   if (options.runVt) {
     onLog("Loading Vt.docx template...");
     const vtTemplate = await loadTemplate('./Templates/Vt.docx');
@@ -545,29 +610,26 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
         const row = vtData[r];
         if (!row || row.length === 0) continue;
 
-        const tags = Object.assign({}, generalTags);
+        const rowTags = {};
         for (let c = 0; c < tagRow.length; c++) {
           const tag = String(tagRow[c] || '').trim();
-          if (tag) {
-            const raw = formatVal(row[c]);
-            tags[tag] = raw === "" ? "-" : raw;
-          }
+          if (tag) rowTags[tag] = formatVal(row[c]);
         }
 
-        const resolvedCub = resolveCubicle(tags);
-        tags['cub'] = resolvedCub;
+        const tags = getMergedRowTags(rowTags);
+        const cubName = tags['cub'] || '';
 
-        if (!resolvedCub || resolvedCub.toLowerCase() === 'cub') continue;
+        if (!cubName || cubName.toLowerCase() === 'cub') continue;
 
         const outBytes = renderDocx(vtTemplate, tags);
-        const fileName = sanitizeFilename(resolvedCub);
+        const fileName = sanitizeFilename(cubName);
         folder.file(`${fileName}.docx`, outBytes);
         onLog(`- Created VT/${fileName}.docx`);
       }
     }
   }
 
-  // 8. Protection Relay
+  // 10. Protection Relay
   if (options.runRelay) {
     onLog("Loading Relay.docx template...");
     const relayTemplate = await loadTemplate('./Templates/Relay.docx');
@@ -582,19 +644,16 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
         const row = relayData[r];
         if (!row || row.length === 0) continue;
 
-        const tags = Object.assign({}, generalTags);
+        const rowTags = {};
         for (let c = 0; c < tagRow.length; c++) {
           const tag = String(tagRow[c] || '').trim();
-          if (tag) {
-            const raw = formatVal(row[c]);
-            tags[tag] = raw === "" ? "-" : raw;
-          }
+          if (tag) rowTags[tag] = formatVal(row[c]);
         }
 
-        const resolvedCub = resolveCubicle(tags);
-        tags['cub'] = resolvedCub;
+        const tags = getMergedRowTags(rowTags);
+        const cubName = tags['cub'] || '';
 
-        if (!resolvedCub || resolvedCub.toLowerCase() === 'cub') continue;
+        if (!cubName || cubName.toLowerCase() === 'cub') continue;
 
         // VTR logic
         const vtVal = String(tags['vt'] || '').toLowerCase().trim();
@@ -638,7 +697,7 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
         tags['5xIee'] = generateRandomRelayValue(tripTime5e);
 
         const outBytes = renderDocx(relayTemplate, tags);
-        const fileName = sanitizeFilename(resolvedCub);
+        const fileName = sanitizeFilename(cubName);
         folder.file(`${fileName}.docx`, outBytes);
         onLog(`- Created RELAY/${fileName}.docx`);
       }
