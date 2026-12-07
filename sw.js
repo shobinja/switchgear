@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reportgen-v6';
+const CACHE_NAME = 'reportgen-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,10 @@ const ASSETS = [
   './js/app.js',
   './manifest.json',
   './Templates/MVPanel.docx',
+  './Templates/VCB.docx',
+  './Templates/VCB_Tym.docx',
   './Templates/Ct1.docx',
+  './Templates/Ct5.docx',
   './Templates/BbDlro.docx',
   './Templates/BbIr.docx',
   './Templates/Vt.docx',
