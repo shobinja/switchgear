@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0e1b2c" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1522" media="(prefers-color-scheme: dark)" />
   <title>Switchgear Report Generator</title>
 
   <!-- PWA & Browser Icons -->
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
   <link rel="icon" type="image/png" href="./logo.png" />
-  <link rel="apple-touch-icon" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo-maskable.png" />
 
   <link rel="stylesheet" href="style.css" />
 
@@ -27,59 +30,244 @@
 
   <div class="card">
     <div class="header-brand">
-      <img src="./logo.png" alt="Switchgear Logo" class="brand-logo" />
+      <img src="./logo.svg" alt="Switchgear Logo" class="brand-logo" />
       <div>
-        <h2>Switchgear Test Report Generator</h2>
-        <p>Upload your Excel workbook and select the reports you want to generate.</p>
+        <h1>Switchgear Test Report Generator</h1>
+        <p>Turn your Excel test data into finished Word reports.</p>
       </div>
     </div>
 
-    <div class="dropzone" id="dropArea">
-      <span id="fileLabel">📁 Click to select or drop .xlsx/.xlsm file here</span>
-      <input type="file" id="excelFile" accept=".xlsx,.xlsm" />
-    </div>
+    <div class="card-body">
 
-    <div class="options-box">
-      <div class="options-title">Reports to Generate</div>
-      <div class="checkbox-grid">
-        <label class="checkbox-label" id="lblMv">
-          <input type="checkbox" id="chkMv" />
-          MV Panel
-        </label>
-        <label class="checkbox-label" id="lblVcb">
-          <input type="checkbox" id="chkVcb" />
-          VCB
-        </label>
-        <label class="checkbox-label" id="lblCt">
-          <input type="checkbox" id="chkCt" />
-          CT Report
-        </label>
-        <label class="checkbox-label" id="lblBbDlro">
-          <input type="checkbox" id="chkBbDlro" />
-          Busbar DLRO
-        </label>
-        <label class="checkbox-label" id="lblBbIr">
-          <input type="checkbox" id="chkBbIr" />
-          Busbar IR & HiPot
-        </label>
-        <label class="checkbox-label" id="lblVt">
-          <input type="checkbox" id="chkVt" />
-          VT Report
-        </label>
-        <label class="checkbox-label" id="lblRelay">
-          <input type="checkbox" id="chkRelay" />
-          Protection Relay
-        </label>
-        <label class="checkbox-label" id="lblVcbTym">
-          <input type="checkbox" id="chkVcbTym" />
-          Close Open Timings
-        </label>
-      </div>
-    </div>
+      <section class="step">
+        <h2 class="step-title"><span class="step-num">1</span>Upload your workbook</h2>
 
-    <button id="processBtn" disabled>Generate Selected Reports</button>
-    <div id="log"></div>
+        <div class="dropzone" id="dropArea">
+          <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 3v5h5"/>
+            <path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/>
+          </svg>
+          <span id="fileLabel">Click to select or drop your .xlsx / .xlsm file here</span>
+          <input type="file" id="excelFile" accept=".xlsx,.xlsm" />
+        </div>
+        <div class="sheet-check" id="sheetCheck" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="step">
+        <div class="options-box is-locked" id="optionsBox">
+          <div class="options-head">
+            <h2 class="step-title options-title"><span class="step-num">2</span>Choose reports to generate</h2>
+            <div class="select-actions">
+              <span class="select-count" id="selectCount" aria-live="polite">Upload a workbook to begin</span>
+              <button type="button" class="btn-link" id="btnSelectAll" disabled>Select all</button>
+              <button type="button" class="btn-link" id="btnDeselectAll" disabled>Deselect all</button>
+            </div>
+          </div>
+          <div class="checkbox-grid">
+            <label class="checkbox-label" id="lblMv">
+              <input type="checkbox" id="chkMv" disabled />
+              MV Panel
+            </label>
+            <label class="checkbox-label" id="lblVcb">
+              <input type="checkbox" id="chkVcb" disabled />
+              VCB
+            </label>
+            <label class="checkbox-label" id="lblCt">
+              <input type="checkbox" id="chkCt" disabled />
+              CT Report
+            </label>
+            <label class="checkbox-label" id="lblBbDlro">
+              <input type="checkbox" id="chkBbDlro" disabled />
+              Busbar DLRO
+            </label>
+            <label class="checkbox-label" id="lblBbIr">
+              <input type="checkbox" id="chkBbIr" disabled />
+              Busbar IR &amp; HiPot
+            </label>
+            <label class="checkbox-label" id="lblVt">
+              <input type="checkbox" id="chkVt" disabled />
+              VT Report
+            </label>
+            <label class="checkbox-label" id="lblRelay">
+              <input type="checkbox" id="chkRelay" disabled />
+              Protection Relay
+            </label>
+            <label class="checkbox-label" id="lblVcbTym">
+              <input type="checkbox" id="chkVcbTym" disabled />
+              Close Open Timings
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <button id="processBtn" disabled>Generate Selected Reports</button>
+      <div id="log"></div>
+    </div>
   </div>
 
+  <script>
+    // UI controls: lock until a workbook is loaded, check every sheet each report needs,
+    // and provide Select all / Deselect all. app.js is untouched; this script only layers on top of it.
+    (function () {
+      var MV = 'MV_Panel';
+      // sheet = the report's own sheet; mv = also needs MV_Panel (for cub_ref lookups), exactly as report-generator.js checks
+      var REQUIRES = {
+        chkMv:     { sheet: 'MV_Panel' },
+        chkVcb:    { sheet: 'VCB', mv: true },
+        chkCt:     { sheet: 'CT', mv: true },
+        chkBbDlro: { sheet: 'BB_CR' },
+        chkBbIr:   { sheet: 'BB_IR' },
+        chkVt:     { sheet: 'VT', mv: true },
+        chkRelay:  { sheet: 'Relay', mv: true },
+        chkVcbTym: { sheet: 'VCB_CloseOpen', mv: true }
+      };
+
+      var boxes = Array.prototype.slice.call(document.querySelectorAll('.checkbox-grid input[type="checkbox"]'));
+      var optionsBox = document.getElementById('optionsBox');
+      var count = document.getElementById('selectCount');
+      var btnAll = document.getElementById('btnSelectAll');
+      var btnNone = document.getElementById('btnDeselectAll');
+      var sheetCheck = document.getElementById('sheetCheck');
+      var fileInput = document.getElementById('excelFile');
+      var dropArea = document.getElementById('dropArea');
+
+      var reasons = {};   // checkbox id -> reason it is unavailable ('' when available)
+      var token = 0;
+
+      function enabledBoxes() { return boxes.filter(function (b) { return !b.disabled; }); }
+
+      function refresh() {
+        var avail = enabledBoxes();
+        var n = avail.filter(function (b) { return b.checked; }).length;
+        if (!avail.length) {
+          count.textContent = optionsBox.classList.contains('is-locked') ? 'Upload a workbook to begin' : 'No reports available';
+        } else {
+          count.textContent = n + ' of ' + avail.length + ' selected';
+        }
+        btnAll.disabled = !avail.length || n === avail.length;
+        btnNone.disabled = n === 0;
+      }
+
+      function setReason(box, text) {
+        var label = box.closest('label');
+        var old = label.querySelector('.reason');
+        if (old) old.remove();
+        if (text) {
+          var r = document.createElement('span');
+          r.className = 'reason';
+          r.textContent = text;
+          label.appendChild(r);
+          label.title = text;
+        }
+      }
+
+      // Keep any box with a reason disabled, even if app.js enables it afterwards.
+      function enforce() {
+        boxes.forEach(function (b) {
+          if (reasons[b.id] && !b.disabled) {
+            var wasChecked = b.checked;
+            b.checked = false;
+            b.disabled = true;
+            if (wasChecked) b.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+        refresh();
+      }
+
+      var observer = new MutationObserver(enforce);
+      boxes.forEach(function (b) { observer.observe(b, { attributes: true, attributeFilter: ['disabled'] }); });
+
+      function showCheck(message, kind) {
+        sheetCheck.textContent = message || '';
+        sheetCheck.className = 'sheet-check' + (kind ? ' ' + kind : '');
+      }
+
+      function lockAll(reason, message, kind) {
+        optionsBox.classList.add('is-locked');
+        boxes.forEach(function (b) { reasons[b.id] = ''; b.checked = false; b.disabled = true; setReason(b, ''); });
+        if (reason) boxes.forEach(function (b) { reasons[b.id] = reason; setReason(b, reason); });
+        showCheck(message, kind);
+        refresh();
+      }
+
+      function analyse(file) {
+        if (!file) return;
+        dropArea.classList.add('has-file');
+        var myToken = ++token;
+        reasons = {};
+        lockAll('', 'Checking workbook sheets...', 'info');
+        reasons = {};
+
+        file.arrayBuffer().then(function (buf) {
+          if (myToken !== token) return;
+          var wb = XLSX.read(buf, { type: 'array', cellDates: true });
+          var S = wb.Sheets;
+
+          if (!S['General']) {
+            lockAll('Needs General sheet', "This workbook has no 'General' sheet, so no reports can be generated.", 'error');
+            optionsBox.classList.remove('is-locked');
+            refresh();
+            return;
+          }
+
+          var available = 0;
+          boxes.forEach(function (b) {
+            var req = REQUIRES[b.id];
+            var reason = '';
+            if (!req) reason = 'Not configured';
+            else if (!S[req.sheet]) reason = 'Needs sheet ' + req.sheet;
+            else if (XLSX.utils.sheet_to_json(S[req.sheet], { header: 1 }).length < 3) reason = 'No data rows';
+            else if (req.mv && !S[MV]) reason = 'Needs MV_Panel sheet';
+            reasons[b.id] = reason;
+            setReason(b, reason);
+            if (reason) { b.checked = false; b.disabled = true; } else { available++; }
+          });
+
+          optionsBox.classList.remove('is-locked');
+          if (!available) {
+            showCheck('No report sheets with data were found in this workbook.', 'error');
+          } else {
+            showCheck(available + ' of ' + boxes.length + ' reports are available in this workbook.' +
+              (available < boxes.length ? ' Reports with missing sheets are turned off.' : ''),
+              available < boxes.length ? 'warn' : 'ok');
+          }
+          refresh();
+        }).catch(function (err) {
+          if (myToken !== token) return;
+          lockAll('Unreadable file', 'Could not read this workbook: ' + err.message, 'error');
+        });
+      }
+
+      fileInput.addEventListener('change', function (e) { analyse(e.target.files[0]); });
+      dropArea.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files.length > 0) analyse(e.dataTransfer.files[0]);
+      });
+
+      // drag highlight (border colour is controlled by CSS, so it also works in dark mode)
+      ['dragenter', 'dragover'].forEach(function (t) {
+        dropArea.addEventListener(t, function () { dropArea.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(function (t) {
+        dropArea.addEventListener(t, function () { dropArea.classList.remove('dragover'); });
+      });
+
+      // Select all / Deselect all: fire 'change' so app.js refreshes the Generate button
+      btnAll.addEventListener('click', function () {
+        enabledBoxes().forEach(function (b) {
+          if (!b.checked) { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); }
+        });
+        refresh();
+      });
+      btnNone.addEventListener('click', function () {
+        boxes.forEach(function (b) {
+          if (b.checked) { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); }
+        });
+        refresh();
+      });
+      boxes.forEach(function (b) { b.addEventListener('change', refresh); });
+      refresh();
+    })();
+  </script>
 </body>
 </html>

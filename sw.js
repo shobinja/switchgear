@@ -1,9 +1,11 @@
-const CACHE_NAME = 'reportgen-v8';
+const CACHE_NAME = 'reportgen-v9';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './logo.png',
+  './logo.svg',
+  './logo-maskable.png',
   './js/report-generator.js',
   './js/app.js',
   './manifest.json',
@@ -25,6 +27,16 @@ const ASSETS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+// Remove old caches so the new design is served instead of the old cached files
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (e) => {

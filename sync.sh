@@ -3,6 +3,11 @@
 # Exit immediately if a command exits with a non-zero status
 set -e
 
+# Ignore macOS system files and local lib folder if present
+if [ ! -f .gitignore ]; then
+  printf ".DS_Store\nlib/\n" > .gitignore
+fi
+
 # Change directory to the repository folder where this script is located
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"

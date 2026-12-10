@@ -1,155 +1,355 @@
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background-color: #f1f5f9;
-  color: #1e293b;
+:root {
+  color-scheme: light dark;
+
+  --ink: #0e1b2c;
+  --steel: #5b6b80;
+  --line: #d9e0ea;
+  --paper: #f4f7fb;
+  --amber: #f5a524;
+  --amber-dark: #d98c0c;
+  --amber-hover: #ffb63d;
+  --blue: #2a6df4;
+  --blue-soft: #eaf1ff;
+
+  --text: #0e1b2c;
+  --text-2: #1b2d44;
+  --surface: #ffffff;
+  --grid: #d9e0ea;
+  --header-bg: #0e1b2c;
+  --header-sub: #a9b8cc;
+  --on-dark: #ffffff;
+  --step-bg: #0e1b2c;
+  --btn-text: #0e1b2c;
+  --console-bg: #0e1b2c;
+  --drop-border: #b4c0d1;
+  --hover-line: #9fb0c7;
+  --disabled-text: #8795a8;
+  --link-hover: #1b4fc4;
+  --link-disabled: #a3b0c2;
+  --reason: #a35f00;
+  --shadow: 0 1px 2px rgba(14, 27, 44, 0.08), 0 18px 40px -12px rgba(14, 27, 44, 0.25);
+
+  --ok-fg: #166534;   --ok-bg: #f0fdf4;   --ok-bd: #bbf7d0;
+  --warn-fg: #8a5300; --warn-bg: #fff7e6; --warn-bd: #fde2a8;
+  --err-fg: #b91c1c;  --err-bg: #fef2f2;  --err-bd: #fecaca;
+}
+
+/* Dark mode: follows the device setting automatically */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --steel: #8fa1b8;
+    --line: #26384f;
+    --paper: #0a121d;
+    --blue: #6da2ff;
+    --blue-soft: #172a4a;
+
+    --text: #e6edf6;
+    --text-2: #b9c6d8;
+    --surface: #121f31;
+    --grid: #111c2b;
+    --header-bg: #0b1522;
+    --header-sub: #8fa1b8;
+    --step-bg: #2c4062;
+    --console-bg: #060d17;
+    --drop-border: #3a526f;
+    --hover-line: #50698a;
+    --disabled-text: #5d6f87;
+    --link-hover: #a3c4ff;
+    --link-disabled: #475870;
+    --reason: #f0b45c;
+    --shadow: 0 0 0 1px #1f3047, 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+
+    --ok-fg: #86efac;   --ok-bg: rgba(34, 197, 94, 0.12);  --ok-bd: rgba(34, 197, 94, 0.35);
+    --warn-fg: #fcd28a; --warn-bg: rgba(245, 165, 36, 0.12); --warn-bd: rgba(245, 165, 36, 0.4);
+    --err-fg: #fca5a5;  --err-bg: rgba(239, 68, 68, 0.12);  --err-bd: rgba(239, 68, 68, 0.4);
+  }
+}
+
+* {
+  box-sizing: border-box;
   margin: 0;
-  padding: 40px 16px;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: -1px -1px;
   display: flex;
   justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+  color: var(--text);
 }
 
 .card {
-  background: white;
-  max-width: 640px;
+  background: var(--surface);
   width: 100%;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  padding: 32px;
+  max-width: 680px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
 }
 
-h2 {
-  margin-top: 0;
-  color: #0f172a;
-  font-size: 1.4rem;
-}
-
-p {
-  color: #64748b;
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
-.dropzone {
-  border: 2px dashed #cbd5e1;
-  border-radius: 8px;
-  width: 100%;
-  aspect-ratio: 2 / 1; /* Height will always be exactly 50% of its width */
-  box-sizing: border-box;
-  padding: 24px;
+/* Header */
+.header-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  cursor: pointer;
-  margin: 20px 0;
-  transition: border-color 0.2s, background-color 0.2s;
+  gap: 18px;
+  padding: 26px 32px;
+  background: var(--header-bg);
+  border-bottom: 4px solid var(--amber);
 }
 
-.dropzone:hover {
-  border-color: #2563eb;
-  background-color: #f8fafc;
+.brand-logo {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  display: block;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
-input[type="file"] {
-  display: none;
+.header-brand h1 {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--on-dark);
+  margin-bottom: 4px;
+  line-height: 1.25;
 }
 
-.options-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
+.header-brand p {
+  font-size: 14px;
+  color: var(--header-sub);
 }
 
-.options-title {
-  font-size: 0.82rem;
+/* Body */
+.card-body { padding: 28px 32px 32px; }
+.step + .step { margin-top: 26px; }
+
+.step-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
   font-weight: 600;
-  color: #475569;
-  margin-bottom: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--text);
 }
+
+.step > .step-title { margin-bottom: 12px; }
+
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--step-bg);
+  color: var(--on-dark);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Dropzone (border colours use !important because app.js sets them inline on drag) */
+.dropzone {
+  border: 2px dashed var(--drop-border) !important;
+  border-radius: 12px;
+  min-height: 176px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--paper);
+  cursor: pointer;
+  transition: background 0.2s;
+  text-align: center;
+  padding: 24px 20px;
+}
+
+.dropzone:hover,
+.dropzone.dragover {
+  border-color: var(--blue) !important;
+  background: var(--blue-soft);
+}
+
+.dropzone input[type="file"] { display: none; }
+
+.drop-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--text-2);
+  padding: 8px;
+  box-sizing: content-box;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.dropzone:hover .drop-icon,
+.dropzone.dragover .drop-icon,
+.dropzone.has-file .drop-icon { color: var(--blue); }
+
+#fileLabel {
+  font-size: 14.5px;
+  color: var(--text-2);
+  max-width: 340px;
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+.dropzone.has-file #fileLabel { color: var(--blue); font-weight: 600; }
+
+/* Workbook check message */
+.sheet-check {
+  display: none;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  border: 1px solid transparent;
+}
+.sheet-check.info  { display: block; color: var(--text-2); background: var(--paper); border-color: var(--line); }
+.sheet-check.ok    { display: block; color: var(--ok-fg); background: var(--ok-bg); border-color: var(--ok-bd); }
+.sheet-check.warn  { display: block; color: var(--warn-fg); background: var(--warn-bg); border-color: var(--warn-bd); }
+.sheet-check.error { display: block; color: var(--err-fg); background: var(--err-bg); border-color: var(--err-bd); }
+
+/* Report selection */
+.options-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.options-title { margin: 0; }
+
+.select-actions { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+.select-count { color: var(--steel); }
+
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.btn-link:hover:not(:disabled) { color: var(--link-hover); }
+.btn-link:focus-visible { outline: 3px solid rgba(42, 109, 244, 0.4); outline-offset: 2px; border-radius: 3px; }
+.btn-link:disabled { color: var(--link-disabled); text-decoration: none; cursor: default; }
+
+.options-box.is-locked .checkbox-grid { opacity: 0.5; }
 
 .checkbox-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px 18px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
 }
 
 .checkbox-label {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: #1e293b;
+  gap: 2px 10px;
+  padding: 11px 14px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
+.checkbox-label:hover { border-color: var(--hover-line); }
+.checkbox-label:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); font-weight: 500; }
+.checkbox-label:has(input:focus-visible) { outline: 3px solid rgba(42, 109, 244, 0.4); outline-offset: 1px; }
 
-.checkbox-label input[type="checkbox"] {
+.checkbox-label input {
+  accent-color: var(--blue);
   width: 17px;
   height: 17px;
+  flex: none;
   cursor: pointer;
-  accent-color: #2563eb;
 }
 
-.checkbox-label.disabled {
-  color: #94a3b8;
+.checkbox-label.disabled,
+.checkbox-label:has(input:disabled) {
+  background: var(--paper);
+  color: var(--disabled-text);
   cursor: not-allowed;
 }
+.checkbox-label.disabled:hover,
+.checkbox-label:has(input:disabled):hover { border-color: var(--line); }
+.checkbox-label input:disabled { cursor: not-allowed; }
 
-button {
-  background-color: #2563eb;
-  color: white;
-  border: none;
-  padding: 12px 20px;
-  border-radius: 6px;
-  font-size: 1rem;
+.checkbox-label .reason {
+  flex-basis: 100%;
+  margin-left: 27px;
+  font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
+  color: var(--reason);
+}
+
+/* Generate button */
+#processBtn {
   width: 100%;
-  transition: background-color 0.2s;
+  margin-top: 28px;
+  background: var(--amber);
+  color: var(--btn-text);
+  border: none;
+  border-radius: 10px;
+  padding: 15px 20px;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--amber-dark);
+  transition: background 0.15s, transform 0.1s, box-shadow 0.1s;
 }
+#processBtn:hover:not(:disabled) { background: var(--amber-hover); }
+#processBtn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--amber-dark); }
+#processBtn:focus-visible { outline: 3px solid rgba(42, 109, 244, 0.5); outline-offset: 2px; }
+#processBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-button:disabled {
-  background-color: #94a3b8;
-  cursor: not-allowed;
-}
-
+/* Log console (app.js shows it by setting display: block) */
 #log {
-  margin-top: 20px;
-  background: #0f172a;
-  color: #38bdf8;
-  font-family: ui-monospace, Menlo, Monaco, Consolas, monospace;
-  padding: 14px;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  max-height: 250px;
-  overflow-y: auto;
-  white-space: pre-wrap;
   display: none;
+  margin-top: 18px;
+  background: var(--console-bg);
+  color: #7cc4ff;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  max-height: 200px;
+  overflow-y: auto;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
 }
 
-.header-brand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
+@media (max-width: 520px) {
+  .header-brand { padding: 20px; gap: 14px; }
+  .card-body { padding: 22px 20px 24px; }
+  .brand-logo { width: 52px; height: 52px; }
+  .header-brand h1 { font-size: 18px; }
+  .checkbox-grid { grid-template-columns: 1fr; }
 }
 
-.brand-logo {
-  width: 64px;
-  height: 64px;
-  border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-  flex-shrink: 0;
-}
-
-.header-brand h2 {
-  margin: 0 0 4px 0;
-}
-
-.header-brand p {
-  margin: 0;
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

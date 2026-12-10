@@ -395,7 +395,7 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     }
   }
 
-  // 4. VCB Processing (VCB sheet -> Templates/VCB.docx -> MV_Panel folder)
+  // 4. VCB Processing
   if (options.runVcb) {
     onLog("Loading VCB.docx template...");
     const vcbTemplate = await loadTemplate('./Templates/VCB.docx');
@@ -429,7 +429,7 @@ async function generateAllReports(parsedWorkbook, options, onLog) {
     }
   }
 
-  // 5. Close Open Timings Processing (VCB_CloseOpen sheet -> Templates/VCB_Tym.docx -> MV_Panel folder)
+  // 5. Close Open Timings Processing 
   if (options.runVcbTym) {
     onLog("Loading VCB_Tym.docx template...");
     const tymTemplate = await loadTemplate('./Templates/VCB_Tym.docx');
